@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Travel Explorer</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f6f9;
+            text-align: center;
+            margin: 0;
+            padding: 40px;
+        }
+
+        h1 {
+            color: #2c3e50;
+        }
+
+        .search-box {
+            margin: 20px auto;
+            max-width: 400px;
+            display: flex;
+        }
+
+        input {
+            flex: 1;
+            padding: 10px;
+            font-size: 16px;
+            border: 1px solid #ccc;
+            border-radius: 5px 0 0 5px;
+        }
+
+        button {
+            padding: 10px 15px;
+            font-size: 16px;
+            border: none;
+            background: #3498db;
+            color: white;
+            cursor: pointer;
+            border-radius: 0 5px 5px 0;
+        }
+
+        button:hover {
+            background: #2980b9;
+        }
+
+        .results {
+            margin-top: 30px;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .card {
+            background: white;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            text-align: left;
+        }
+
+        .distance {
+            color: #7f8c8d;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+
+<h1>🌍 Travel Explorer</h1>
+
+<div class="search-box">
+    <input type="text" id="placeInput" placeholder="Enter a city (e.g. Paris)">
+    <button onclick="searchPlace()">Search</button>
+</div>
+
+<div class="search-box" style="margin-top:10px;">
+    <input type="number" id="budgetInput" placeholder="Total Budget (USD)">
+    <input type="number" id="daysInput" placeholder="Number of Days">
+</div>
+
+<div class="results" id="results"></div>
+
+<script>
+async function searchPlace() {
+    const place = document.getElementById("placeInput").value.trim();
+    const resultsDiv = document.getElementById("results");
+
+    resultsDiv.innerHTML = "Searching...";
+
+    if (!place) {
+        resultsDiv.innerHTML = "Please enter a location.";
+        return;
+    }
+
+    try {
+        const budget = parseFloat(document.getElementById('budgetInput').value) || 0;
+        const days = parseInt(document.getElementById('daysInput').value) || 0;
+        const response = await fetch(`/search?place=${encodeURIComponent(place)}&budget=${budget}&days=${days}`);
+        const data = await response.json();
+
+        // handle new response structure
+        const attractions = data.attractions || [];
+        const cost = data.costSummary || {};
+
+        if (attractions.length === 0) {
+            resultsDiv.innerHTML = "No landmarks found.";
+            return;
+        }
+
+        resultsDiv.innerHTML = "";
+
+        // show cost summary if present
+        if (Object.keys(cost).length > 0) {
+            const costCard = document.createElement('div');
+            costCard.className = 'card';
+            costCard.innerHTML = `
+                <strong>Cost Estimate</strong><br>
+                Total Food: ₹${cost.totalFood}<br>
+                Total Activities: ₹${cost.totalActivity}<br>
+                Total Trip: ₹${cost.totalTrip}<br>
+                Remaining Budget: ₹${cost.remainingBudget}
+            `;
+            resultsDiv.appendChild(costCard);
+        }
+
+        // display climate information if available
+        if (data.climate && Object.keys(data.climate).length>0) {
+            const cl = data.climate;
+            const climateCard = document.createElement('div');
+            climateCard.className = 'card';
+            climateCard.innerHTML = `
+                <strong>Climate Info</strong><br>
+                Type: ${cl.climate_type}<br>
+                Best months: ${cl.best_months}<br>
+                Peak season: ${cl.peak_season ? 'Yes' : 'No'}<br>
+                ${cl.description}
+            `;
+            resultsDiv.appendChild(climateCard);
+        }
+
+        attractions.forEach(item => {
+            const card = document.createElement("div");
+            card.className = "card";
+
+            card.innerHTML = `
+                <strong>${item.name}</strong>
+                <div class="distance">
+                    Distance: ${item.distance_meters} meters
+                </div>
+            `;
+
+            resultsDiv.appendChild(card);
+        });
+
+    } catch (error) {
+        resultsDiv.innerHTML = "Error connecting to server.";
+        console.error(error);
+    }
+}
+</script>
+
+</body>
+</html>
